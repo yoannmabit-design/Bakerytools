@@ -1296,17 +1296,38 @@
         const conteneur = document.getElementById('resumeCommandes');
         if (!conteneur) return;
 
-        const categoriesResume = ['Pains', 'Viennoiseries', 'Autres'];
+        /* Les catégories viennent de CATEGORIES, la liste unique du fichier,
+           et non d'une liste recopiée ici.
+
+           Une liste recopiée fige l'état du jour où elle a été écrite : « Sans
+           gluten » est arrivé après, et ses pains disparaissaient de ce résumé
+           sans le moindre signe. Commandés, comptés dans les totaux, absents
+           de l'écran sur lequel on produit. C'est la pire des pannes, celle
+           qui ne se voit pas.
+
+           « Recette de Base » est écartée : ce sont des pâtes intermédiaires,
+           jamais vendues, et produitsVendables() les exclut déjà.
+
+           Le rattrapage final récupère les catégories qu'aucune liste ne
+           connaît — une fiche importée avec une catégorie exotique. Mieux
+           vaut une section inattendue qu'une commande invisible. */
+        const connues = CATEGORIES.filter(c => c !== 'Recette de Base');
         const parCategorie = {};
 
         produitsVendables().forEach(f => {
-            if (!categoriesResume.includes(f.categorie)) return;
             const qteB = qteBoutique(f);
             const qte = qteB + (quantitesCommandes[f.nom] || 0);
             if (qte <= 0) return;
-            if (!parCategorie[f.categorie]) parCategorie[f.categorie] = [];
-            parCategorie[f.categorie].push({ nom: f.nom, qte, qteB });
+            const cat = f.categorie || 'Autres';
+            if (!parCategorie[cat]) parCategorie[cat] = [];
+            parCategorie[cat].push({ nom: f.nom, qte, qteB });
         });
+
+        /* Ordre d'affichage : celui de CATEGORIES, puis les inattendues, par
+           ordre alphabétique, à la fin. */
+        const categoriesResume = connues.concat(
+            Object.keys(parCategorie).filter(c => !connues.includes(c)).sort()
+        );
 
         let html = '';
         categoriesResume.forEach(cat => {
